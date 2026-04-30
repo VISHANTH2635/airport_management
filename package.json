@@ -1,0 +1,39 @@
+const db = require('../config/db');
+
+const CheckIn = {
+  getAll: () =>
+    db.query(`
+      SELECT ci.CheckIn_ID, ci.CheckIn_Time,
+             CONCAT(p.First_Name,' ',p.Last_Name) AS Passenger_Name,
+             f.Flight_Number, b.Travel_Class,
+             cc.Counter_Number, cc.Counter_Type,
+             s.Staff_Name, s.Role,
+             ci.Booking_ID, ci.Counter_ID, ci.Staff_ID
+      FROM check_in ci
+      JOIN booking         b  ON ci.Booking_ID  = b.Booking_ID
+      JOIN passenger       p  ON b.Passenger_ID = p.Passenger_ID
+      JOIN flight          f  ON b.Flight_ID    = f.Flight_ID
+      JOIN check_in_counter cc ON ci.Counter_ID = cc.Counter_ID
+      JOIN staff           s  ON ci.Staff_ID    = s.Staff_ID
+      ORDER BY ci.CheckIn_Time DESC
+    `),
+
+  getById: (id) =>
+    db.query('SELECT * FROM check_in WHERE CheckIn_ID = ?', [id]),
+
+  create: ({ CheckIn_Time, Booking_ID, Counter_ID, Staff_ID }) =>
+    db.query(
+      'INSERT INTO check_in (CheckIn_Time, Booking_ID, Counter_ID, Staff_ID) VALUES (?,?,?,?)',
+      [CheckIn_Time || new Date(), Booking_ID, Counter_ID, Staff_ID]
+    ),
+
+  update: (id, { CheckIn_Time, Booking_ID, Counter_ID, Staff_ID }) =>
+    db.query(
+      'UPDATE check_in SET CheckIn_Time=?, Booking_ID=?, Counter_ID=?, Staff_ID=? WHERE CheckIn_ID=?',
+      [CheckIn_Time, Booking_ID, Counter_ID, Staff_ID, id]
+    ),
+
+  delete: (id) => db.query('DELETE FROM check_in WHERE CheckIn_ID = ?', [id]),
+};
+
+module.exports = CheckIn;
