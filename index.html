@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AeroDesk — Airport Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════ */
+:root {
+  --bg:        #07090f;
+  --surface:   #0d1117;
+  --surface2:  #141922;
+  --border:    #1e2a3a;
+  --accent:    #00d4ff;
+  --accent2:   #7b61ff;
+  --green:     #00e5a0;
+  --red:       #ff4d6d;
+  --amber:     #ffb830;
+  --text:      #e8edf5;
+  --muted:     #5a6a80;
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius:    10px;
+  --glow:      0 0 20px rgba(0,212,255,0.15);
+}
+
+/* ═══════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-mono);
+  font-size:13px;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* animated grid background */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ═══════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════ */
+.app{display:flex;min-height:100vh;position:relative;z-index:1;}
+
+/* SIDEBAR */
+.sidebar{
+  width:220px;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;bottom:0;
+  z-index:100;
+  transition:width .3s ease;
+}
+.sidebar-logo{
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--border);
+}
+.logo-mark{
+  font-family:var(--font-head);
+  font-size:22px;font-weight:800;
+  letter-spacing:-0.5px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logo-sub{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:2px;}
+
+.nav{flex:1;padding:16px 0;overflow-y:auto;}
+.nav-section{
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);padding:12px 20px 6px;
+}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 20px;
+  cursor:pointer;
+  color:var(--muted);
+  font-size:12px;
+  border-left:3px solid transparent;
+  transition:all .2s;
+  user-select:none;
+}
+.nav-item:hover{color:var(--text);background:rgba(0,212,255,0.05);}
+.nav-item.active{
+  color:var(--accent);
+  background:rgba(0,212,255,0.08);
+  border-left-color:var(--accent);
+}
+.nav-icon{font-size:16px;width:18px;text-align:center;}
+
+.sidebar-footer{
+  padding:16px 20px;
+  border-top:1px solid var(--border);
+  font-size:10px;color:var(--muted);
+}
+.status-dot{
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--green);margin-right:6px;
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+/* MAIN */
+.main{
+  margin-left:220px;
+  flex:1;
+  display:flex;flex-direction:column;
+  min-height:100vh;
+}
+
+/* TOPBAR */
+.topbar{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:0 32px;
+  height:60px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:50;
+}
+.topbar-title{
+  font-family:var(--font-head);
+  font-size:18px;font-weight:700;
+  letter-spacing:-0.3px;
+}
+.topbar-right{display:flex;align-items:center;gap:16px;}
+.time-display{
+  font-size:11px;color:var(--muted);
+  background:var(--surface2);
+  padding:4px 12px;border-radius:20px;
+  border:1px solid var(--border);
+}
+
+/* CONTENT */
+.content{padding:32px;flex:1;}
+
+/* PAGE SECTIONS */
+.page{display:none;}
+.page.active{display:block;}
+
+/* ═══════════════════════════════════════════════
+   STAT CARDS
+═══════════════════════════════════════════════ */
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:16px;margin-bottom:32px;
+}
+.stat-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px;
+  position:relative;overflow:hidden;
+  transition:transform .2s,border-color .2s;
+}
+.stat-card:hover{transform:translateY(-2px);border-color:var(--accent);}
+.stat-card::before{
+  content:'';position:absolute;top:0;right:0;
+  width:80px;height:80px;
+  border-radius:0 0 0 80px;
+  opacity:.08;
+}
+.stat-card.blue::before{background:var(--accent);}
+.stat-card.purple::before{background:var(--accent2);}
+.stat-card.green::before{background:var(--green);}
+.stat-card.red::before{background:var(--red);}
+.stat-card.amber::before{background:var(--amber);}
+
+.stat-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);}
+.stat-value{
+  font-family:var(--font-head);font-size:32px;font-weight:800;
+  margin:6px 0 4px;line-height:1;
+}
+.stat-card.blue .stat-value{color:var(--accent);}
+.stat-card.purple .stat-value{color:var(--accent2);}
+.stat-card.green .stat-value{color:var(--green);}
+.stat-card.red .stat-value{color:var(--red);}
+.stat-card.amber .stat-value{color:var(--amber);}
+.stat-sub{font-size:10px;color:var(--muted);}
+
+/* ═══════════════════════════════════════════════
+   SECTION HEADERS
+═══════════════════════════════════════════════ */
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;
+}
+.section-title{
+  font-family:var(--font-head);font-size:16px;font-weight:700;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title::before{
+  content:'';display:block;width:3px;height:18px;
+  background:linear-gradient(var(--accent),var(--accent2));
+  border-radius:2px;
+}
+
+/* ═══════════════════════════════════════════════
+   CARD CONTAINER
+═══════════════════════════════════════════════ */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  overflow:hidden;
+  margin-bottom:24px;
+}
+.card-header{
+  padding:16px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-body{padding:20px;}
+
+/* ═══════════════════════════════════════════════
+   TABLE
+═══════════════════════════════════════════════ */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+thead tr{border-bottom:1px solid var(--border);}
+th{
+  padding:10px 14px;text-align:left;
+  font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);
+  white-space:nowrap;font-weight:500;
+}
+td{
+  padding:12px 14px;
+  border-bottom:1px solid rgba(30,42,58,0.5);
+  font-size:12px;
+  vertical-align:middle;
+}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(0,212,255,0.03);}
+
+.badge{
+  display:inline-flex;align-items:center;
+  padding:3px 10px;border-radius:20px;
+  font-size:10px;font-weight:500;letter-spacing:.5px;
+}
+.badge-green {background:rgba(0,229,160,.12);color:var(--green);border:1px solid rgba(0,229,160,.2);}
+.badge-red   {background:rgba(255,77,109,.12);color:var(--red);  border:1px solid rgba(255,77,109,.2);}
+.badge-amber {background:rgba(255,184,48,.12);color:var(--amber);border:1px solid rgba(255,184,48,.2);}
+.badge-blue  {background:rgba(0,212,255,.12); color:var(--accent);border:1px solid rgba(0,212,255,.2);}
+.badge-purple{background:rgba(123,97,255,.12);color:var(--accent2);border:1px solid rgba(123,97,255,.2);}
+
+/* ═══════════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════════ */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 16px;border-radius:6px;
+  border:none;cursor:pointer;font-family:var(--font-mono);font-size:12px;
+  font-weight:500;transition:all .2s;
+  white-space:nowrap;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#000;
+}
+.btn-primary:hover{opacity:.85;transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,212,255,.3);}
+.btn-ghost{
+  background:transparent;color:var(--muted);
+  border:1px solid var(--border);
+}
+.btn-ghost:hover{color:var(--text);border-color:var(--accent);background:rgba(0,212,255,.05);}
+.btn-danger{background:rgba(255,77,109,.15);color:var(--red);border:1px solid rgba(255,77,109,.3);}
+.btn-danger:hover{background:rgba(255,77,109,.25);}
+.btn-sm{padding:5px 10px;font-size:11px;}
+
+/* ═══════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════ */
+.modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(7,9,15,.85);
+  backdrop-filter:blur(4px);
+  z-index:200;
+  align-items:center;justify-content:center;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  width:100%;max-width:520px;
+  max-height:90vh;overflow-y:auto;
+  animation:slideUp .25s ease;
+  box-shadow:0 24px 80px rgba(0,0,0,.6),var(--glow);
+}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.modal-header{
+  padding:20px 24px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.modal-title{font-family:var(--font-head);font-size:16px;font-weight:700;}
+.modal-close{
+  background:none;border:none;color:var(--muted);font-size:20px;
+  cursor:pointer;padding:4px;line-height:1;transition:color .2s;
+}
+.modal-close:hover{color:var(--red);}
+.modal-body{padding:24px;}
+.modal-footer{
+  padding:16px 24px;
+  border-top:1px solid var(--border);
+  display:flex;gap:10px;justify-content:flex-end;
+}
+
+/* ═══════════════════════════════════════════════
+   FORM
+═══════════════════════════════════════════════ */
+.form-group{margin-bottom:16px;}
+.form-label{
+  display:block;font-size:10px;text-transform:uppercase;
+  letter-spacing:1.2px;color:var(--muted);margin-bottom:6px;
+}
+.form-control{
+  width:100%;padding:10px 14px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:6px;
+  color:var(--text);font-family:var(--font-mono);font-size:12px;
+  outline:none;transition:border-color .2s,box-shadow .2s;
+}
+.form-control:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.1);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* ═══════════════════════════════════════════════
+   SEARCH / FILTER BAR
+═══════════════════════════════════════════════ */
+.toolbar{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:16px;flex-wrap:wrap;
+}
+.search-box{
+  position:relative;flex:1;min-width:180px;
+}
+.search-box input{
+  width:100%;padding:8px 14px 8px 34px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:6px;color:var(--text);font-family:var(--font-mono);
+  font-size:12px;outline:none;transition:border-color .2s;
+}
+.search-box input:focus{border-color:var(--accent);}
+.search-icon{
+  position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  color:var(--muted);font-size:13px;pointer-events:none;
+}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+.toast-container{
+  position:fixed;bottom:24px;right:24px;
+  display:flex;flex-direction:column;gap:8px;z-index:9999;
+}
+.toast{
+  padding:12px 18px;border-radius:8px;
+  font-size:12px;min-width:240px;max-width:340px;
+  display:flex;align-items:center;gap:10px;
+  border-left:3px solid;
+  animation:toastIn .3s ease;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);
+}
+@keyframes toastIn{from{transform:translateX(60px);opacity:0;}to{transform:none;opacity:1;}}
+.toast.success{background:#0a1f15;border-color:var(--green);color:var(--green);}
+.toast.error  {background:#1f0a0e;border-color:var(--red);  color:var(--red);}
+.toast.info   {background:#0a1220;border-color:var(--accent);color:var(--accent);}
+
+/* ═══════════════════════════════════════════════
+   EMPTY STATE
+═══════════════════════════════════════════════ */
+.empty-state{
+  text-align:center;padding:60px 20px;color:var(--muted);
+}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:.4;}
+.empty-text{font-size:13px;}
+
+/* ═══════════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════════ */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+::-webkit-scrollbar-thumb:hover{background:var(--muted);}
+
+/* ═══════════════════════════════════════════════
+   FLIGHT BOARD (dashboard)
+═══════════════════════════════════════════════ */
+.flight-board{
+  display:grid;gap:10px;
+}
+.flight-row{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:14px 18px;
+  display:grid;
+  grid-template-columns:100px 1fr auto auto auto;
+  align-items:center;gap:16px;
+  transition:border-color .2s;
+}
+.flight-row:hover{border-color:var(--accent);}
+.flight-number{
+  font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--accent);
+}
+.route{display:flex;align-items:center;gap:10px;font-size:13px;}
+.route-arrow{color:var(--muted);}
+
+/* ═══════════════════════════════════════════════
+   LOADING SPINNER
+═══════════════════════════════════════════════ */
+.spinner{
+  display:inline-block;width:16px;height:16px;
+  border:2px solid var(--border);
+  border-top-color:var(--accent);
+  border-radius:50%;
+  animation:spin .6s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-row td{text-align:center;padding:40px;color:var(--muted);}
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════ */
+@media(max-width:768px){
+  .sidebar{width:60px;}
+  .sidebar .nav-item span,.logo-sub,.sidebar-footer,.nav-section,.logo-mark{display:none;}
+  .main{margin-left:60px;}
+  .topbar{padding:0 16px;}
+  .content{padding:16px;}
+  .form-row{grid-template-columns:1fr;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     SIDEBAR
+═══════════════════════════════════════════ -->
+<div class="app">
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">✈ AeroDesk</div>
+    <div class="logo-sub">Airport Management</div>
+  </div>
+  <div class="nav">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">🏠</span><span>Dashboard</span>
+    </div>
+
+    <div class="nav-section">Operations</div>
+    <div class="nav-item" data-page="passengers">
+      <span class="nav-icon">🧑‍✈️</span><span>Passengers</span>
+    </div>
+    <div class="nav-item" data-page="flights">
+      <span class="nav-icon">✈️</span><span>Flights</span>
+    </div>
+    <div class="nav-item" data-page="bookings">
+      <span class="nav-icon">🎫</span><span>Bookings</span>
+    </div>
+    <div class="nav-item" data-page="checkins">
+      <span class="nav-icon">✅</span><span>Check-In</span>
+    </div>
+    <div class="nav-item" data-page="boardings">
+      <span class="nav-icon">🚪</span><span>Boarding</span>
+    </div>
+
+    <div class="nav-section">Admin</div>
+    <div class="nav-item" data-page="staff">
+      <span class="nav-icon">👤</span><span>Staff</span>
+    </div>
+    <div class="nav-item" data-page="counters">
+      <span class="nav-icon">🪧</span><span>Counters</span>
+    </div>
+    <div class="nav-item" data-page="audit">
+      <span class="nav-icon">📋</span><span>Audit Log</span>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <span class="status-dot" id="statusDot"></span><span id="statusText">Checking...</span>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════
+     MAIN
+═══════════════════════════════════════════ -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div class="time-display" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ─────────────────── DASHBOARD ─────────────────── -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card blue"><div class="stat-label">Passengers</div><div class="stat-value" id="statPassengers">—</div><div class="stat-sub">Registered</div></div>
+        <div class="stat-card purple"><div class="stat-label">Flights</div><div class="stat-value" id="statFlights">—</div><div class="stat-sub">Scheduled</div></div>
+        <div class="stat-card amber"><div class="stat-label">Bookings</div><div class="stat-value" id="statBookings">—</div><div class="stat-sub">Total</div></div>
+        <div class="stat-card green"><div class="stat-label">Boarded</div><div class="stat-value" id="statBoarded">—</div><div class="stat-sub">Passengers</div></div>
+        <div class="stat-card red"><div class="stat-label">Missed</div><div class="stat-value" id="statMissed">—</div><div class="stat-sub">Flights</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="section-title">Live Boarding Summary</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">↻ Refresh</button>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Passenger</th><th>Flight</th><th>Route</th>
+                <th>Class</th><th>Group</th><th>Status</th><th>Staff</th>
+              </tr></thead>
+              <tbody id="summaryTable"><tr class="loading-row"><td colspan="7"><div class="spinner"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="section-title">Upcoming Flights</div></div>
+        <div class="card-body">
+          <div class="flight-board" id="flightBoard">
+            <div style="text-align:center;color:var(--muted);padding:20px"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── PASSENGERS ─────────────────── -->
+    <div class="page" id="page-passengers">
+      <div class="section-header">
+        <div class="section-title">Passengers</div>
+        <button class="btn btn-primary" onclick="openModal('passenger')">＋ Add Passenger</button>
+      </div>
+      <div class="toolbar">
+        <div class="search-box"><span class="search-icon">🔍</span><input type="text" placeholder="Search passengers..." oninput="filterTable('passengersTable',this.value)"></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>DOB</th><th>Actions</th></tr></thead>
+            <tbody id="passengersTable"><tr class="loading-row"><td colspan="5"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── FLIGHTS ─────────────────── -->
+    <div class="page" id="page-flights">
+      <div class="section-header">
+        <div class="section-title">Flights</div>
+        <button class="btn btn-primary" onclick="openModal('flight')">＋ Add Flight</button>
+      </div>
+      <div class="toolbar">
+        <div class="search-box"><span class="search-icon">🔍</span><input type="text" placeholder="Search flights..." oninput="filterTable('flightsTable',this.value)"></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Flight No.</th><th>Source</th><th>Destination</th><th>Departure</th><th>Actions</th></tr></thead>
+            <tbody id="flightsTable"><tr class="loading-row"><td colspan="6"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── BOOKINGS ─────────────────── -->
+    <div class="page" id="page-bookings">
+      <div class="section-header">
+        <div class="section-title">Bookings</div>
+        <button class="btn btn-primary" onclick="openModal('booking')">＋ New Booking</button>
+      </div>
+      <div class="toolbar">
+        <div class="search-box"><span class="search-icon">🔍</span><input type="text" placeholder="Search bookings..." oninput="filterTable('bookingsTable',this.value)"></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Passenger</th><th>Flight</th><th>Route</th><th>Class</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="bookingsTable"><tr class="loading-row"><td colspan="7"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── CHECK-IN ─────────────────── -->
+    <div class="page" id="page-checkins">
+      <div class="section-header">
+        <div class="section-title">Check-In Records</div>
+        <button class="btn btn-primary" onclick="openModal('checkin')">＋ New Check-In</button>
+      </div>
+      <div class="toolbar">
+        <div class="search-box"><span class="search-icon">🔍</span><input type="text" placeholder="Search check-ins..." oninput="filterTable('checkinsTable',this.value)"></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Passenger</th><th>Flight</th><th>Class</th><th>Counter</th><th>Staff</th><th>Time</th><th>Actions</th></tr></thead>
+            <tbody id="checkinsTable"><tr class="loading-row"><td colspan="8"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── BOARDING ─────────────────── -->
+    <div class="page" id="page-boardings">
+      <div class="section-header">
+        <div class="section-title">Boarding</div>
+        <button class="btn btn-primary" onclick="openModal('boarding')">＋ New Boarding</button>
+      </div>
+      <div class="toolbar">
+        <div class="search-box"><span class="search-icon">🔍</span><input type="text" placeholder="Search..." oninput="filterTable('boardingsTable',this.value)"></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Passenger</th><th>Flight</th><th>Group</th><th>Status</th><th>Time</th><th>Actions</th></tr></thead>
+            <tbody id="boardingsTable"><tr class="loading-row"><td colspan="7"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── STAFF ─────────────────── -->
+    <div class="page" id="page-staff">
+      <div class="section-header">
+        <div class="section-title">Staff</div>
+        <button class="btn btn-primary" onclick="openModal('staff')">＋ Add Staff</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Actions</th></tr></thead>
+            <tbody id="staffTable"><tr class="loading-row"><td colspan="4"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── COUNTERS ─────────────────── -->
+    <div class="page" id="page-counters">
+      <div class="section-header">
+        <div class="section-title">Check-In Counters</div>
+        <button class="btn btn-primary" onclick="openModal('counter')">＋ Add Counter</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Counter No.</th><th>Type</th><th>Actions</th></tr></thead>
+            <tbody id="countersTable"><tr class="loading-row"><td colspan="4"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── AUDIT ─────────────────── -->
+    <div class="page" id="page-audit">
+      <div class="section-header">
+        <div class="section-title">Boarding Audit Log</div>
+        <button class="btn btn-ghost btn-sm" onclick="loadAudit()">↻ Refresh</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Audit ID</th><th>Boarding Pass</th><th>Old Status</th><th>New Status</th><th>Changed At</th></tr></thead>
+            <tbody id="auditTable"><tr class="loading-row"><td colspan="5"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ═══════════════════════════════════════════
+     MODALS
+═══════════════════════════════════════════ -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Record</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalSave" onclick="saveModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════ -->
+<script>
+const API = window.location.origin + '/api';
+let currentModal = null;
+let editId = null;
+let passengersList = [];
+let flightsList = [];
+let bookingsList = [];
+let checkinsList = [];
+let staffList = [];
+let countersList = [];
+
+/* ─── CLOCK ─── */
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-IN', { hour12: false });
+}
+setInterval(updateClock, 1000); updateClock();
+
+/* ─── TOAST ─── */
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icons = { success: '✓', error: '✕', info: 'ℹ' };
+  el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+/* ─── API HELPER ─── */
+async function api(path, method = 'GET', body = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  const data = await res.json();
+  if (!data.success) throw new Error(data.message);
+  return data;
+}
+
+/* ─── NAV ─── */
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    item.classList.add('active');
+    const page = item.dataset.page;
+    document.getElementById('page-' + page).classList.add('active');
+    const titles = {
+      dashboard: 'Dashboard', passengers: 'Passengers', flights: 'Flights',
+      bookings: 'Bookings', checkins: 'Check-In', boardings: 'Boarding',
+      staff: 'Staff', counters: 'Counters', audit: 'Audit Log'
+    };
+    document.getElementById('pageTitle').textContent = titles[page] || page;
+    loadPage(page);
+  });
+});
+
+function loadPage(page) {
+  const loaders = {
+    dashboard: loadDashboard,
+    passengers: loadPassengers,
+    flights: loadFlights,
+    bookings: loadBookings,
+    checkins: loadCheckins,
+    boardings: loadBoardings,
+    staff: loadStaff,
+    counters: loadCounters,
+    audit: loadAudit,
+  };
+  if (loaders[page]) loaders[page]();
+}
+
+/* ─── TABLE FILTER ─── */
+function filterTable(tableId, q) {
+  const rows = document.querySelectorAll(`#${tableId} tr`);
+  const s = q.toLowerCase();
+  rows.forEach(r => {
+    r.style.display = r.textContent.toLowerCase().includes(s) ? '' : 'none';
+  });
+}
+
+/* ─── HELPERS ─── */
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function fmtDateTime(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+function statusBadge(s) {
+  const map = { Boarded: 'green', Missed: 'red', Waiting: 'amber', Economy: 'blue', Business: 'purple', First: 'amber' };
+  return `<span class="badge badge-${map[s] || 'blue'}">${s}</span>`;
+}
+function actionBtns(type, id) {
+  return `
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-ghost btn-sm" onclick="editRecord('${type}',${id})">✏️</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteRecord('${type}',${id})">🗑️</button>
+    </div>`;
+}
+
+/* ─── DASHBOARD ─── */
+async function loadDashboard() {
+  try {
+    const [pax, flt, bk, bd] = await Promise.all([
+      api('/passengers'), api('/flights'), api('/bookings'),
+      api('/boardings/stats')
+    ]);
+    document.getElementById('statPassengers').textContent = pax.data.length;
+    document.getElementById('statFlights').textContent = flt.data.length;
+    document.getElementById('statBookings').textContent = bk.data.length;
+    document.getElementById('statBoarded').textContent = bd.data.boarded || 0;
+    document.getElementById('statMissed').textContent = bd.data.missed || 0;
+
+    const sum = await api('/boardings/summary');
+    const tbody = document.getElementById('summaryTable');
+    if (!sum.data.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No boarding records yet</div></div></td></tr>'; return; }
+    tbody.innerHTML = sum.data.map(r => `
+      <tr>
+        <td>${r.Passenger_Name}</td>
+        <td><strong style="color:var(--accent)">${r.Flight_Number}</strong></td>
+        <td>${r.Source} → ${r.Destination}</td>
+        <td>${statusBadge(r.Travel_Class)}</td>
+        <td><span class="badge badge-purple">${r.Boarding_Group}</span></td>
+        <td>${statusBadge(r.Boarding_Status)}</td>
+        <td>${r.CheckIn_Staff || '—'}</td>
+      </tr>`).join('');
+
+    const fb = document.getElementById('flightBoard');
+    fb.innerHTML = flt.data.map(f => `
+      <div class="flight-row">
+        <div class="flight-number">${f.Flight_Number}</div>
+        <div class="route">
+          <span>${f.Source}</span>
+          <span class="route-arrow">→</span>
+          <span>${f.Destination}</span>
+        </div>
+        <div style="color:var(--muted);font-size:11px">${fmtDateTime(f.Departure_Time)}</div>
+        <div></div>
+        <span class="badge badge-blue">Scheduled</span>
+      </div>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ─── PASSENGERS ─── */
+async function loadPassengers() {
+  try {
+    const { data } = await api('/passengers');
+    passengersList = data;
+    const tbody = document.getElementById('passengersTable');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">🧑‍✈️</div><div class="empty-text">No passengers found</div></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(p => `
+      <tr>
+        <td style="color:var(--muted)">#${p.Passenger_ID}</td>
+        <td><strong>${p.First_Name} ${p.Last_Name}</strong></td>
+        <td>${p.Phone_Number}</td>
+        <td>${fmtDate(p.Date_of_Birth)}</td>
+        <td>${actionBtns('passenger', p.Passenger_ID)}</td>
+      </tr>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ─── FLIGHTS ─── */
+async function loadFlights() {
+  try {
+    const { data } = await api('/flights');
+    flightsList = data;
+    const tbody = document.getElementById('flightsTable');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">✈️</div><div class="empty-text">No flights found</div></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(f => `
+      <tr>
+        <td style="color:var(--muted)">#${f.Flight_ID}</td>
+        <td><strong style="color:var(--accent)">${f.Flight_Number}</strong></td>
+        <td>${f.Source}</td>
+        <td>${f.Destination}</td>
+        <td>${fmtDateTime(f.Departure_Time)}</td>
+        <td>${actionBtns('flight', f.Flight_ID)}</td>
+      </tr>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ─── BOOKINGS ─── */
+async function loadBookings() {
+  try {
+    const { data } = await api('/bookings');
+    bookingsList = data;
+    const tbody = document.getElementById('bookingsTable');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🎫</div></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(b => `
+      <tr>
+        <td style="color:var(--muted)">#${b.Booking_ID}</td>
+        <td>${b.Passenger_Name}</td>
+        <td><strong style="color:var(--accent)">${b.Flight_Number}</strong></td>
+        <td>${b.Source} → ${b.Destination}</td>
+        <td>${statusBadge(b.Travel_Class)}</td>
+        <td>${fmtDate(b.Booking_Date)}</td>
+        <td>${actionBtns('booking', b.Booking_ID)}</td>
+      </tr>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ─── CHECKINS ─── */
+async function loadCheckins() {
+  try {
+    const { data } = await api('/checkins');
+    checkinsList = data;
+    const tbody = document.getElementById('checkinsTable');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">✅</div></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(c => `
+      <tr>
+        <td style="color:var(--muted)">#${c.CheckIn_ID}</td>
+        <td>${c.Passenger_Name}</td>
+        <td><strong style="color:var(--accent)">${c.Flight_Number}</strong></td>
+        <td>${statusBadge(c.Travel_Class)}</td>
+        <td>${c.Counter_Number} <span style="color:var(--muted)">(${c.Counter_Type})</span></td>
+        <td>${c.Staff_Name}</td>
+        <td>${fmtDateTime(c.CheckIn_Time)}</td>
+        <td>${actionBtns('checkin', c.CheckIn_ID)}</td>
+      </tr>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ─── BOARDINGS ─── */
+async function loadBoardings() {
+  try {
+    const { data } = await api('/boardings');
+    const tbody = document.getElementById('boardingsTable');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🚪</div></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(b => `
+      <tr>
+        <td style="color:var(--muted)">#${b.Boarding_ID}</td>
+        <td>${b.Passenger_Name}</td>
+        <td><strong style="color:var(--accent)">${b.Flight_Number}</strong></td>
+        <td><span class="badge badge-purple">${b.Boarding_Group}</span></td>
+        <td>${statusBadge(b.Boarding_Status)}</td>
+        <td>${fmtDateTime(b.Boarding_Time)}</td>
+        <td>${actionBtns('boarding', b.Boarding_ID)}</td>
+      </tr>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ─── STAFF ─── */
+async function loadStaff() {
+  try {
+    const { data } = await api('/staff');
+    staffList = data;
+    const tbody = document.getElementById('staffTable');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state"><div class="empty-icon">👤</div></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(s => `
+      <tr>
+        <td style="color:var(--muted)">#${s.Staff_ID}</td>
+        <td><strong>${s.Staff_Name}</strong></td>
+        <td>${s.Role}</td>
+        <td>${actionBtns('staff', s.Staff_ID)}</td>
+      </tr>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ─── COUNTERS ─── */
+async function loadCounters() {
+  try {
+    const { data } = await api('/counters');
+    countersList = data;
+    const tbody = document.getElementById('countersTable');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state"><div class="empty-icon">🪧</div></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(c => `
+      <tr>
+        <td style="color:var(--muted)">#${c.Counter_ID}</td>
+        <td><strong>${c.Counter_Number}</strong></td>
+        <td>${statusBadge(c.Counter_Type)}</td>
+        <td>${actionBtns('counter', c.Counter_ID)}</td>
+      </tr>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ─── AUDIT ─── */
+async function loadAudit() {
+  try {
+    const { data } = await api('/boardings/audit');
+    const tbody = document.getElementById('auditTable');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No audit records</div></div></td></tr>'; return; }
+    tbody.innerHTML = data.map(a => `
+      <tr>
+        <td style="color:var(--muted)">#${a.Audit_ID}</td>
+        <td>BP-${a.BoardingPass_ID}</td>
+        <td>${a.Old_Status ? statusBadge(a.Old_Status) : '—'}</td>
+        <td>${statusBadge(a.New_Status)}</td>
+        <td>${fmtDateTime(a.Changed_At)}</td>
+      </tr>`).join('');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ─── MODAL FORMS ─── */
+const modalForms = {
+  passenger: (d = {}) => `
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">First Name</label><input class="form-control" id="f_First_Name" value="${d.First_Name||''}" placeholder="Rahul"></div>
+      <div class="form-group"><label class="form-label">Last Name</label><input class="form-control" id="f_Last_Name" value="${d.Last_Name||''}" placeholder="Sharma"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Phone (10 digits)</label><input class="form-control" id="f_Phone_Number" value="${d.Phone_Number||''}" placeholder="9876543210" maxlength="10"></div>
+      <div class="form-group"><label class="form-label">Date of Birth</label><input class="form-control" type="date" id="f_Date_of_Birth" value="${d.Date_of_Birth?d.Date_of_Birth.split('T')[0]:''}"></div>
+    </div>`,
+  flight: (d = {}) => `
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Flight Number</label><input class="form-control" id="f_Flight_Number" value="${d.Flight_Number||''}" placeholder="AI202"></div>
+      <div class="form-group"><label class="form-label">Source</label><input class="form-control" id="f_Source" value="${d.Source||''}" placeholder="Chennai"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Destination</label><input class="form-control" id="f_Destination" value="${d.Destination||''}" placeholder="Delhi"></div>
+      <div class="form-group"><label class="form-label">Departure Time</label><input class="form-control" type="datetime-local" id="f_Departure_Time" value="${d.Departure_Time?d.Departure_Time.slice(0,16):''}"></div>
+    </div>`,
+  booking: (d = {}) => `
+    <div class="form-group"><label class="form-label">Passenger</label>
+      <select class="form-control" id="f_Passenger_ID">
+        <option value="">— Select Passenger —</option>
+        ${passengersList.map(p=>`<option value="${p.Passenger_ID}" ${d.Passenger_ID==p.Passenger_ID?'selected':''}>${p.First_Name} ${p.Last_Name}</option>`).join('')}
+      </select></div>
+    <div class="form-group"><label class="form-label">Flight</label>
+      <select class="form-control" id="f_Flight_ID">
+        <option value="">— Select Flight —</option>
+        ${flightsList.map(f=>`<option value="${f.Flight_ID}" ${d.Flight_ID==f.Flight_ID?'selected':''}>${f.Flight_Number} (${f.Source}→${f.Destination})</option>`).join('')}
+      </select></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Travel Class</label>
+        <select class="form-control" id="f_Travel_Class">
+          <option value="Economy" ${d.Travel_Class==='Economy'?'selected':''}>Economy</option>
+          <option value="Business" ${d.Travel_Class==='Business'?'selected':''}>Business</option>
+          <option value="First" ${d.Travel_Class==='First'?'selected':''}>First</option>
+        </select></div>
+      <div class="form-group"><label class="form-label">Booking Date</label><input class="form-control" type="date" id="f_Booking_Date" value="${d.Booking_Date?d.Booking_Date.split('T')[0]:new Date().toISOString().split('T')[0]}"></div>
+    </div>`,
+  checkin: (d = {}) => `
+    <div class="form-group"><label class="form-label">Booking</label>
+      <select class="form-control" id="f_Booking_ID">
+        <option value="">— Select Booking —</option>
+        ${bookingsList.map(b=>`<option value="${b.Booking_ID}" ${d.Booking_ID==b.Booking_ID?'selected':''}>#${b.Booking_ID} — ${b.Passenger_Name} (${b.Flight_Number})</option>`).join('')}
+      </select></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Counter</label>
+        <select class="form-control" id="f_Counter_ID">
+          <option value="">— Select Counter —</option>
+          ${countersList.map(c=>`<option value="${c.Counter_ID}" ${d.Counter_ID==c.Counter_ID?'selected':''}>${c.Counter_Number} (${c.Counter_Type})</option>`).join('')}
+        </select></div>
+      <div class="form-group"><label class="form-label">Staff</label>
+        <select class="form-control" id="f_Staff_ID">
+          <option value="">— Select Staff —</option>
+          ${staffList.map(s=>`<option value="${s.Staff_ID}" ${d.Staff_ID==s.Staff_ID?'selected':''}>${s.Staff_Name}</option>`).join('')}
+        </select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Check-In Time</label><input class="form-control" type="datetime-local" id="f_CheckIn_Time" value="${d.CheckIn_Time?d.CheckIn_Time.slice(0,16):new Date().toISOString().slice(0,16)}"></div>`,
+  boarding: (d = {}) => `
+    <div class="form-group"><label class="form-label">Boarding Pass ID</label>
+      <input class="form-control" id="f_BoardingPass_ID" type="number" value="${d.BoardingPass_ID||''}" placeholder="e.g. 1"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Status</label>
+        <select class="form-control" id="f_Boarding_Status">
+          <option value="Waiting" ${d.Boarding_Status==='Waiting'?'selected':''}>Waiting</option>
+          <option value="Boarded" ${d.Boarding_Status==='Boarded'?'selected':''}>Boarded</option>
+          <option value="Missed" ${d.Boarding_Status==='Missed'?'selected':''}>Missed</option>
+        </select></div>
+      <div class="form-group"><label class="form-label">Boarding Time</label><input class="form-control" type="datetime-local" id="f_Boarding_Time" value="${d.Boarding_Time?d.Boarding_Time.slice(0,16):new Date().toISOString().slice(0,16)}"></div>
+    </div>`,
+  staff: (d = {}) => `
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Staff Name</label><input class="form-control" id="f_Staff_Name" value="${d.Staff_Name||''}" placeholder="Kumar"></div>
+      <div class="form-group"><label class="form-label">Role</label>
+        <select class="form-control" id="f_Role">
+          <option value="Check-In Officer" ${d.Role==='Check-In Officer'?'selected':''}>Check-In Officer</option>
+          <option value="Check-In Supervisor" ${d.Role==='Check-In Supervisor'?'selected':''}>Check-In Supervisor</option>
+          <option value="Boarding Officer" ${d.Role==='Boarding Officer'?'selected':''}>Boarding Officer</option>
+          <option value="Supervisor" ${d.Role==='Supervisor'?'selected':''}>Supervisor</option>
+        </select></div>
+    </div>`,
+  counter: (d = {}) => `
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Counter Number</label><input class="form-control" id="f_Counter_Number" value="${d.Counter_Number||''}" placeholder="A1"></div>
+      <div class="form-group"><label class="form-label">Counter Type</label>
+        <select class="form-control" id="f_Counter_Type">
+          <option value="Economy" ${d.Counter_Type==='Economy'?'selected':''}>Economy</option>
+          <option value="Business" ${d.Counter_Type==='Business'?'selected':''}>Business</option>
+          <option value="First" ${d.Counter_Type==='First'?'selected':''}>First</option>
+        </select></div>
+    </div>`,
+};
+
+const modalTitles = {
+  passenger: 'Passenger', flight: 'Flight', booking: 'Booking',
+  checkin: 'Check-In', boarding: 'Boarding', staff: 'Staff', counter: 'Counter'
+};
+
+async function openModal(type, data = null, id = null) {
+  currentModal = type;
+  editId = id;
+  // Preload lists for dropdowns
+  if (type === 'booking') {
+    if (!passengersList.length) { const r = await api('/passengers'); passengersList = r.data; }
+    if (!flightsList.length) { const r = await api('/flights'); flightsList = r.data; }
+  }
+  if (type === 'checkin') {
+    if (!bookingsList.length) { const r = await api('/bookings'); bookingsList = r.data; }
+    if (!countersList.length) { const r = await api('/counters'); countersList = r.data; }
+    if (!staffList.length) { const r = await api('/staff'); staffList = r.data; }
+  }
+  document.getElementById('modalTitle').textContent = (id ? 'Edit ' : 'Add ') + modalTitles[type];
+  document.getElementById('modalBody').innerHTML = modalForms[type](data || {});
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  currentModal = null; editId = null;
+}
+function handleOverlayClick(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
+
+function getFormData(type) {
+  const g = id => { const el = document.getElementById(id); return el ? el.value.trim() : null; };
+  const map = {
+    passenger: { First_Name: g('f_First_Name'), Last_Name: g('f_Last_Name'), Phone_Number: g('f_Phone_Number'), Date_of_Birth: g('f_Date_of_Birth') },
+    flight: { Flight_Number: g('f_Flight_Number'), Source: g('f_Source'), Destination: g('f_Destination'), Departure_Time: g('f_Departure_Time') },
+    booking: { Booking_Date: g('f_Booking_Date'), Travel_Class: g('f_Travel_Class'), Passenger_ID: g('f_Passenger_ID'), Flight_ID: g('f_Flight_ID') },
+    checkin: { CheckIn_Time: g('f_CheckIn_Time'), Booking_ID: g('f_Booking_ID'), Counter_ID: g('f_Counter_ID'), Staff_ID: g('f_Staff_ID') },
+    boarding: { Boarding_Time: g('f_Boarding_Time'), Boarding_Status: g('f_Boarding_Status'), BoardingPass_ID: g('f_BoardingPass_ID') },
+    staff: { Staff_Name: g('f_Staff_Name'), Role: g('f_Role') },
+    counter: { Counter_Number: g('f_Counter_Number'), Counter_Type: g('f_Counter_Type') },
+  };
+  return map[type];
+}
+
+const endpoints = {
+  passenger: '/passengers', flight: '/flights', booking: '/bookings',
+  checkin: '/checkins', boarding: '/boardings', staff: '/staff', counter: '/counters'
+};
+const pageMap = {
+  passenger: 'passengers', flight: 'flights', booking: 'bookings',
+  checkin: 'checkins', boarding: 'boardings', staff: 'staff', counter: 'counters'
+};
+
+async function saveModal() {
+  const type = currentModal;
+  const body = getFormData(type);
+  const btn = document.getElementById('modalSave');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div>';
+  try {
+    if (editId) {
+      await api(endpoints[type] + '/' + editId, 'PUT', body);
+      toast(`${modalTitles[type]} updated!`, 'success');
+    } else {
+      await api(endpoints[type], 'POST', body);
+      toast(`${modalTitles[type]} added!`, 'success');
+    }
+    closeModal();
+    loadPage(pageMap[type]);
+    if (pageMap[type] === 'passengers' || pageMap[type] === 'flights') {
+      passengersList = []; flightsList = []; bookingsList = [];
+    }
+  } catch (e) {
+    toast(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save';
+  }
+}
+
+async function editRecord(type, id) {
+  try {
+    const { data } = await api(endpoints[type] + '/' + id);
+    await openModal(type, data, id);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteRecord(type, id) {
+  if (!confirm(`Delete this ${modalTitles[type]}? This cannot be undone.`)) return;
+  try {
+    await api(endpoints[type] + '/' + id, 'DELETE');
+    toast(`${modalTitles[type]} deleted`, 'success');
+    loadPage(pageMap[type]);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/* ─── INIT ─── */
+loadDashboard();
+
+/* ─── CHECK BACKEND CONNECTION ─── */
+async function checkConnection() {
+  try {
+    const r = await fetch(API + '/health');
+    const d = await r.json();
+    if (d.success) {
+      document.getElementById('statusDot').style.background = 'var(--green)';
+      document.getElementById('statusText').textContent = 'DB Connected';
+    } else throw new Error();
+  } catch {
+    document.getElementById('statusDot').style.background = 'var(--red)';
+    document.getElementById('statusDot').style.animation = 'none';
+    document.getElementById('statusText').textContent = 'DB Error';
+    document.getElementById('statusText').style.color = 'var(--red)';
+    toast('Cannot reach backend. Is the server running? Check backend/.env password', 'error');
+  }
+}
+checkConnection();
+</script>
+</body>
+</html>
